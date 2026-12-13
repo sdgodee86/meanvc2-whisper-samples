@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>耳語轉正常語音樣本</title>
+<meta name="claude:search" content="Listening page for whisper-to-normal speech conversion samples. Each sample row has audio players for the whispered input, the old pipeline output, the new fine-tuned encoder output and the real normal recording, with speech-recognition transcripts and wrong characters highlighted. A bar chart compares character error rates of each setup, like a lab results poster.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5fa,#070f26);--panel:light-dark(#ffffff,#0f1d42);--ink:light-dark(#0b1f4b,#e8ecf7);--soft:light-dark(#53618a,#9aa6c7);--line:light-dark(#d9deec,#22305a);--band:#0b1f4b;--hot:#e0115f;--hotbg:light-dark(#fde4ee,#3a0c22);--ok:light-dark(#0b1f4b,#e8ecf7)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Red Hat Text","PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--band);color:#fff}
+h1,h2{font-family:"Red Hat Display","PingFang TC","Microsoft JhengHei",sans-serif;font-weight:700;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,4.6vw,50px);max-width:20ch}
+h2{font-size:clamp(22px,2.6vw,30px);margin-bottom:6px}
+header p{color:#c9d3ef;max-width:62ch;margin:14px 0 0}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:center}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+.chart{background:#fff;color:#0b1f4b;border-radius:10px;padding:20px 20px 14px}
+.chart h3{margin:0 0 12px;font-size:16px}
+.row{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:10px;align-items:center;margin:9px 0;font-size:14px;line-height:1.3}
+.bar{height:26px;background:#e7eaf3;border-radius:4px;position:relative}
+.bar i{display:block;height:100%;border-radius:4px;background:#8b97bb}
+.bar b{position:absolute;top:50%;transform:translateY(-50%);font-size:13px;padding-left:6px;white-space:nowrap}
+.row.new .bar i{background:var(--hot)}
+.row.new{font-weight:700}
+.row.ref .bar i{background:#c8cee0}
+.chart small{display:block;color:#53618a;font-size:13px;margin-top:10px}
+.figs{display:flex;flex-wrap:wrap;gap:28px;margin-top:26px}
+.figs div{font-size:14px;color:#c9d3ef}
+.figs strong{display:block;font:700 clamp(30px,4vw,42px)/1 "Red Hat Display",sans-serif;color:#fff}
+.figs .hot strong{color:#ff6fa3}
+.legend{color:var(--soft);max-width:70ch;margin:4px 0 22px}
+.sample{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:clamp(16px,2.4vw,26px);margin-bottom:22px}
+.shead{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;margin-bottom:14px}
+.shead h3{margin:0;font-size:20px}
+.shead span{color:var(--soft);font-size:14px}
+.ref-text{font-size:clamp(19px,2.2vw,23px);letter-spacing:.04em;margin:0 0 16px}
+.ref-text small{display:block;font-size:13px;color:var(--soft);letter-spacing:0}
+.tracks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:980px){.tracks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.tracks{grid-template-columns:minmax(0,1fr)}}
+.t{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.t.new{border:2px solid var(--hot)}
+.t h4{margin:0;font-size:15px}
+.t .sub{font-size:13px;color:var(--soft);margin-top:-6px}
+audio{width:100%;height:40px}
+.hyp{font-size:17px;letter-spacing:.03em;line-height:1.5}
+.hyp em{font-style:normal;background:var(--hotbg);color:var(--hot);border-radius:3px;padding:0 1px}
+.cer{font-size:14px;color:var(--soft)}
+.cer b{color:var(--ink);font-size:16px}
+.t.new .cer b{color:var(--hot)}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+@media(max-width:820px){.notes{grid-template-columns:minmax(0,1fr)}}
+.notes h3{margin:0 0 6px;font-size:17px}
+.notes p{margin:0;color:var(--soft)}
+footer{color:var(--soft);font-size:13px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap top">
+  <div>
+   <h1>微調編碼器後，耳語轉換的錯字率從 51% 降到 33%</h1>
+   <p>MeanVC2 耳語轉正常語音。編碼器 fastu2pp 只微調了 500 次更新（約 2.7 小時），再接上預訓練的 DiT。說話人相似度同時從 0.47 提高到 0.71。</p>
+   <div class="figs">
+    <div class="hot"><strong>33.1%</strong>新流程的 CER</div>
+    <div><strong>89 / 100</strong>句比舊流程好</div>
+    <div><strong>0.71</strong>說話人相似度</div>
+   </div>
+  </div>
+  <div class="chart" id="chart">
+   <h3>字錯誤率 CER（同一組 100 句測試耳語，越短越好）</h3>
+   <div id="bars"></div>
+   <small>CER 用 Paraformer-large 辨識轉換後的語音計算。最下面兩列是參考值：直接辨識原始耳語，和辨識真實的正常語音。</small>
+  </div>
+ </div>
+</header>
+
+<main class="band">
+ <div class="wrap">
+  <h2>聽聽看</h2>
+  <p class="legend">每組依序是：耳語輸入、舊流程（原編碼器＋微調 DiT model_18000）、新流程（新編碼器 enc_500＋預訓練 DiT）、同一位說話人的真實正常語音。紅色標記是辨識結果中錯誤或多出來的字。</p>
+  <div id="samples"></div>
+
+  <div class="notes">
+   <div><h3>挑選方式</h3><p>前兩組是新流程表現好的例子；第三組的 CER 接近 100 句的中位數 29%，代表一般水準。大約三分之一的句子能轉得像前兩組一樣清楚。</p></div>
+   <div><h3>還沒解決的問題</h3><p>常見錯誤是發音相近的聲母、韻母混淆，例如「文字」被辨識成「粉刺」。目標是 CER 低於 10%，最好 3–5%。</p></div>
+   <div><h3>下一步</h3><p>編碼器繼續訓練，第 1,000 次更新時再評估。如果 CER 停在 30% 左右，就加入文字的 CTC loss，或用新特徵重新微調 DiT。</p></div>
+  </div>
+ </div>
+</main>
+<footer class="band"><div class="wrap">資料：AISHELL6-Whisper 測試集（CC BY-NC-SA 4.0，僅限非商業用途）。模型：MeanVC2 120ms+40ms 串流版，Vocos 16 kHz 聲碼器。</div></footer>
+
+<script>
+{
+const bars=[
+ ["預訓練 DiT＋原編碼器",51.0,""],
+ ["微調 DiT 10k＋原編碼器",57.8,""],
+ ["微調 DiT 18k＋原編碼器",55.7,""],
+ ["微調 DiT 10k＋新編碼器",41.5,""],
+ ["預訓練 DiT＋新編碼器",33.1,"new"],
+ ["參考：直接辨識原始耳語",7.4,"ref"],
+ ["參考：真實正常語音",0.9,"ref"]
+];
+const max=60;
+document.getElementById("bars").innerHTML=bars.map(([l,v,c])=>`<div class="row ${c}"><span>${l}</span><div class="bar"><i style="width:${v/max*100}%"></i><b style="left:${v/max*100}%">${v.toFixed(1)}%</b></div></div>`).join("");
+
+const S=[
+ {id:"a",title:"改善最明顯",spk:"說話人 S0219",text:"在陌生的城市中偶尔的温暖让我们倍感欣慰",
+  old:["残薄上的常试虫偶尔的温暖唱火们美干谢肺",63.2],nw:["在陌生的城市中偶尔的温暖让我们倍感欣慰",0.0]},
+ {id:"b",title:"上次聽過的那一句",spk:"說話人 S0052",text:"她的微笑如阳光般温暖驱散了周围的阴霾",
+  old:["大道微笑如样花般温暖砌在了周围的静脉",44.4],nw:["他的微笑如阳光般温暖驱散了周围的阴霾",5.6],
+  note:"「她」被辨識成同音的「他」，等於全對。"},
+ {id:"c",title:"中等水準（接近中位數）",spk:"說話人 S0061",text:"随手写下的文字记录了生活的点滴感动",
+  old:["岁哨卸下的分子进入了生活的滴滴坎动",52.9],nw:["随受歇下的粉刺记录了生活的滴滴感动",29.4]}
+];
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// mark hypothesis characters that are not part of the longest common subsequence with the reference
+function mark(hyp,ref){
+ const h=[...hyp],r=[...ref],n=h.length,m=r.length;
+ const L=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=h[i]===r[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+ const keep=new Array(n).fill(false);let i=0,j=0;
+ while(i<n&&j<m){if(h[i]===r[j]){keep[i]=true;i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
+ return h.map((c,k)=>keep[k]?esc(c):`<em>${esc(c)}</em>`).join("");
+}
+const track=(cls,title,sub,src,hyp,cer)=>`<div class="t ${cls}"><h4>${title}</h4><div class="sub">${sub}</div><audio controls preload="none" src="${src}"></audio>${hyp!=null?`<div class="hyp">${hyp}</div><div class="cer">CER <b>${cer.toFixed(1)}%</b></div>`:""}</div>`;
+document.getElementById("samples").innerHTML=S.map(s=>`<section class="sample" id="sample-${s.id}">
+ <div class="shead"><h3>${esc(s.title)}</h3><span>${esc(s.spk)}</span></div>
+ <p class="ref-text"><small>原文</small>${esc(s.text)}</p>
+ <div class="tracks">
+  ${track("","耳語輸入","原始錄音",`audio/${s.id}_whisper.wav`,null,0)}
+  ${track("","舊流程","原編碼器＋微調 DiT",`audio/${s.id}_old.wav`,mark(s.old[0],s.text),s.old[1])}
+  ${track("new","新流程","新編碼器＋預訓練 DiT",`audio/${s.id}_new.wav`,mark(s.nw[0],s.text),s.nw[1])}
+  ${track("","真實正常語音","同一位說話人",`audio/${s.id}_real.wav`,null,0)}
+ </div>
+ ${s.note?`<p class="cer" style="margin:12px 0 0">${esc(s.note)}</p>`:""}
+</section>`).join("");
+}
+</script>
+</body>
+</html>

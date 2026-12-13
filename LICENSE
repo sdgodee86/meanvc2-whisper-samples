@@ -1,0 +1,9 @@
+The audio files in this repository (audio/*.wav) are derived from the AISHELL6-Whisper
+dataset (https://huggingface.co/datasets/SMIIP-lab/AISHELL6-Whisper), which is licensed
+under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License.
+
+These audio files, and the page that presents them (index.html), are likewise licensed under
+CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+
+You may share and adapt them for non-commercial purposes only, with attribution to the
+AISHELL6-Whisper dataset, and you must distribute any adaptations under the same license.
