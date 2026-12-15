@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>耳語轉正常語音樣本</title>
-<meta name="claude:search" content="Listening page for whisper-to-normal speech conversion samples. Each sample row has audio players for the whispered input, the old pipeline output, the first and latest fine-tuned encoder outputs and the real normal recording, with speech-recognition transcripts and wrong characters highlighted. A bar chart compares character error rates of each setup, and flow diagrams explain the conversion pipeline, how the content encoder and then the DiT are fine-tuned, and the training stages, like a lab results poster.">
+<meta name="claude:search" content="Listening page for whisper-to-normal speech conversion samples. Each sample row has audio players for the whispered input, the old pipeline output, the previous and latest fine-tuned encoder outputs and the real normal recording, with speech-recognition transcripts and wrong characters highlighted. A bar chart compares character error rates of each setup, and flow diagrams explain the conversion pipeline, how the content encoder and then the DiT are fine-tuned, and the training stages, like a lab results poster.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
@@ -101,12 +101,12 @@ footer{color:var(--soft);font-size:13px;border-top:1px solid var(--line)}
 <header class="band">
  <div class="wrap top">
   <div>
-   <h1>微調編碼器後，耳語轉換的錯字率從 51% 降到 27%</h1>
-   <p>MeanVC2 耳語轉正常語音。編碼器 fastu2pp 在耳語上微調 2,000 次更新，接上預訓練的 DiT，推論只用 1 步。說話人相似度同時從 0.47 提高到 0.71。</p>
+   <h1>微調編碼器後，耳語轉換的錯字率從 51% 降到 23%</h1>
+   <p>MeanVC2 耳語轉正常語音，維持即時串流。編碼器 fastu2pp 在耳語上微調，加入文字 CTC 損失和 SpecAugment，改到 Intel 顯卡上批次訓練；接上預訓練的 DiT，推論只用 1 步。說話人相似度從 0.47 提高到 0.72，正常語音的轉換也沒有變差。</p>
    <div class="figs">
-    <div class="hot"><strong>27.0%</strong>最新流程的 CER</div>
+    <div class="hot"><strong>22.8%</strong>最新流程的 CER</div>
     <div><strong>92 / 100</strong>句比舊流程好</div>
-    <div><strong>0.71</strong>說話人相似度</div>
+    <div><strong>0.72</strong>說話人相似度</div>
    </div>
   </div>
   <div class="chart" id="chart">
@@ -148,32 +148,32 @@ footer{color:var(--soft);font-size:13px;border-top:1px solid var(--line)}
       <div class="node"><b>目標特徵</b><span>DTW 對齊到耳語時間軸</span></div><div class="ar"></div>
      </div>
     </div>
-    <div class="node s1 loss"><b>損失 L1 + (1 − cos)</b><span>另有 25% 樣本輸入正常語音、目標是原輸出，避免能力退化</span></div>
-    <p class="back">梯度只更新左邊訓練中的編碼器；目標來自原始編碼器，所以新特徵是 DiT 本來就熟悉的「正常語音特徵」。</p>
+    <div class="node s1 loss"><b>損失 L1 + (1 − cos) ＋ 0.5 × CTC</b><span>CTC 由一層線性辨識頭把特徵對到文字，逼特徵保留「說了哪些字」；另有 25% 樣本輸入正常語音、目標是原輸出，避免能力退化</span></div>
+    <p class="back">梯度只更新左邊訓練中的編碼器；目標來自原始編碼器，所以新特徵是 DiT 本來就熟悉的「正常語音特徵」。耳語輸入另加 SpecAugment 遮罩。</p>
    </div>
    <div class="panel wide">
     <h3>第 2 階段：DiT 怎麼適應新編碼器</h3>
     <div class="cols3">
      <div class="flow">
       <div class="node"><b>耳語音檔</b><span>訓練集 13,033 句</span></div><div class="ar"></div>
-      <div class="node"><b>新編碼器 enc_1000（固定）</b><span>只跑前向，重新抽特徵</span></div><div class="ar"></div>
-      <div class="node"><b>新的耳語特徵</b><span>DTW 對齊到正常語音時間軸</span></div><div class="ar"></div>
+      <div class="node"><b>最新編碼器（固定）</b><span>只跑前向，重新抽特徵</span></div><div class="ar"></div>
+      <div class="node"><b>新的耳語特徵</b><span>維持耳語的時間軸，和推論時完全一樣</span></div><div class="ar"></div>
      </div>
      <div class="flow">
       <div class="node"><b>配對的正常語音</b><span>同一人說同一句</span></div><div class="ar"></div>
       <div class="node"><b>梅爾頻譜 + 說話人向量</b><span>第 0 步已抽好</span></div><div class="ar"></div>
-      <div class="node"><b>目標梅爾頻譜</b><span>正常語音的時間軸</span></div><div class="ar"></div>
+      <div class="node"><b>目標梅爾頻譜</b><span>DTW 對齊到耳語時間軸</span></div><div class="ar"></div>
      </div>
     </div>
-    <div class="node s2 loss"><b>DiT（從預訓練權重開始訓練）</b><span>輸入新特徵＋說話人向量，用 MeanFlow 損失學會生成目標梅爾頻譜；在 Intel 顯卡上跑</span></div>
-    <p class="back s2c">只更新 DiT，編碼器固定為 enc_1000；推論時也要用同一個 enc_1000，兩者成對使用。</p>
+    <div class="node s2 loss"><b>DiT（從預訓練權重開始訓練）</b><span>輸入新特徵＋說話人向量，用 MeanFlow 損失學會生成目標梅爾頻譜；另混入一半正常語音的配對，在 Intel 顯卡上跑</span></div>
+    <p class="back s2c">只更新 DiT，編碼器固定；推論時也要用同一個編碼器，兩者成對使用。上一次把耳語特徵拉到正常語音的時間軸，和推論時對不上，CER 反而變差；這次改成拉目標頻譜。</p>
    </div>
   </div>
   <div class="steps">
    <div class="step"><small>準備</small><b>資料準備</b><p>AISHELL6-Whisper 約 2 萬對：重採樣、抽特徵、說話人向量、DTW 對齊。</p></div>
    <div class="step"><small>先試</small><b>只微調 DiT</b><p>相似度 0.47 → <strong>0.73</strong>，但 CER 51% → 56–58%。診斷出瓶頸在編碼器。</p></div>
-   <div class="step s1"><small>第 1 階段（進行中）</small><b>微調 fastu2pp 編碼器</b><p>配預訓練 DiT：CER 51% → 33.1%（500 次）→ 30.8%（1,000 次）→ 30.4%（2,000 次）；推論改 1 步再降到 <strong>27.0%</strong>。</p></div>
-   <div class="step s2"><small>第 2 階段（已暫停）</small><b>用新特徵微調 DiT</b><p>以 enc_1000 重新抽特徵：相似度升到 0.74–0.75，但 CER 36.6–37.0%，比預訓練 DiT 差，所以先停下。</p></div>
+   <div class="step s1"><small>第 1 階段（已到瓶頸）</small><b>微調 fastu2pp 編碼器</b><p>配預訓練 DiT、1 步推論：CER 51% → 27.0%（CPU 2,000 次）→ 26.2%（加 CTC）→ 24.8%（改 Intel 顯卡批次訓練）→ <strong>22.8%</strong>（再訓練 1,500 次）。之後再訓練已不再進步。</p></div>
+   <div class="step s2"><small>第 2 階段（進行中）</small><b>用新特徵微調 DiT</b><p>第一次以 enc_1000 重抽特徵：相似度升到 0.74–0.75，但 CER 36.6–37.0%。這次改成和推論一致的時間軸重新訓練。</p></div>
   </div>
  </div>
 </section>
@@ -181,13 +181,13 @@ footer{color:var(--soft);font-size:13px;border-top:1px solid var(--line)}
 <main class="band">
  <div class="wrap">
   <h2>聽聽看</h2>
-  <p class="legend">每組依序是：耳語輸入、舊流程（原編碼器＋微調 DiT model_18000）、第一版新流程（enc_500＋預訓練 DiT，3 步推論）、最新流程（enc_2000＋預訓練 DiT，1 步推論）、同一位說話人的真實正常語音。紅色標記是辨識結果中錯誤或多出來的字。</p>
+  <p class="legend">每組依序是：耳語輸入、舊流程（原編碼器＋微調 DiT model_18000）、上一版（enc_2000＋預訓練 DiT，1 步推論）、最新流程（加入 CTC、在 Intel 顯卡上續訓的編碼器＋預訓練 DiT，1 步推論）、同一位說話人的真實正常語音。紅色標記是辨識結果中錯誤或多出來的字。</p>
   <div id="samples"></div>
 
   <div class="notes">
-   <div><h3>挑選方式</h3><p>前兩組是新流程表現好的例子；第三組代表一般水準。最新流程 100 句的 CER 中位數是 21%，23 句在 10% 以下。</p></div>
-   <div><h3>還沒解決的問題</h3><p>常見錯誤是發音相近的聲母、韻母混淆，例如「文字」被辨識成「粉刺」。目標是 CER 低於 10%，最好 3–5%。</p></div>
-   <div><h3>下一步</h3><p>用 enc_2000 重新做 DTW 對齊、產生更準的訓練目標，編碼器接著訓練，在 enc_2500 評估。之後再加入文字的 CTC loss。</p></div>
+   <div><h3>挑選方式</h3><p>三組沿用先前挑的句子，方便比較。只看三句波動很大：最新流程這三句沒有比上一版好，但 100 句整體從 27.0% 降到 22.8%，CER 中位數 17.9%，26 句在 10% 以下。</p></div>
+   <div><h3>還沒解決的問題</h3><p>常見錯誤是發音相近的聲母、韻母混淆，例如「点滴」聽成「第滴」、「阳光」聽成「仰望」。目標是 CER 低於 10%，最好 3–5%。</p></div>
+   <div><h3>試過但沒採用</h3><p>用正常語音合成的假耳語：效果約只有真實耳語的一半，混著訓練也沒有更好。多看 160 毫秒未來語音：只好 0.6 個百分點，不值得增加延遲。下一步是讓 DiT 適應新編碼器。</p></div>
   </div>
  </div>
 </main>
@@ -199,12 +199,13 @@ const bars=[
  ["預訓練 DiT＋原編碼器",51.0,""],
  ["微調 DiT 10k＋原編碼器",57.8,""],
  ["微調 DiT 18k＋原編碼器",55.7,""],
- ["微調 DiT 10k＋enc_500",41.5,""],
  ["第 2 階段 DiT 2k＋enc_1000",36.6,""],
  ["預訓練 DiT＋enc_500",33.1,""],
- ["預訓練 DiT＋enc_1000",30.8,""],
  ["預訓練 DiT＋enc_2000",30.4,""],
- ["預訓練 DiT＋enc_2000，1 步推論",27.0,"new"],
+ ["＋改用 1 步推論",27.0,""],
+ ["＋文字 CTC 損失",26.2,""],
+ ["＋Intel 顯卡批次訓練",24.8,""],
+ ["＋再訓練 1,500 次（最新）",22.8,"new"],
  ["參考：直接辨識原始耳語",7.4,"ref"],
  ["參考：真實正常語音",0.9,"ref"]
 ];
@@ -213,12 +214,12 @@ document.getElementById("bars").innerHTML=bars.map(([l,v,c])=>`<div class="row $
 
 const S=[
  {id:"a",title:"改善最明顯",spk:"說話人 S0219",text:"在陌生的城市中偶尔的温暖让我们倍感欣慰",
-  old:["残薄上的常试虫偶尔的温暖唱火们美干谢肺",63.2],nw:["在陌生的城市中偶尔的温暖让我们倍感欣慰",0.0],l:["在陌生的城市中偶尔的温暖让我们倍感欣慰",0.0]},
+  old:["残薄上的常试虫偶尔的温暖唱火们美干谢肺",63.2],p:["在陌生的城市中偶尔的温暖让我们倍感欣慰",0.0],l:["在陌生的城市中偶尔的温暖让我们倍感欣慰",0.0]},
  {id:"b",title:"上次聽過的那一句",spk:"說話人 S0052",text:"她的微笑如阳光般温暖驱散了周围的阴霾",
-  old:["大道微笑如样花般温暖砌在了周围的静脉",44.4],nw:["他的微笑如阳光般温暖驱散了周围的阴霾",5.6],l:["他的微笑如阳光般温暖驱散了皱围的心埋",22.2],
-  note:"「她」被辨識成同音的「他」，聽起來等於全對。最新流程這句反而退步：「周围的阴霾」聽成「皱围的心埋」。"},
+  old:["大道微笑如样花般温暖砌在了周围的静脉",44.4],p:["他的微笑如阳光般温暖驱散了皱围的心埋",22.2],l:["大大微笑如仰望般温暖驱散了周围的心霾",27.8],
+  note:"這句是難句：最新流程「周围」對了，但「她的」聽成「大大」、「阳光」聽成「仰望」。"},
  {id:"c",title:"中等水準（接近中位數）",spk:"說話人 S0061",text:"随手写下的文字记录了生活的点滴感动",
-  old:["岁哨卸下的分子进入了生活的滴滴坎动",52.9],nw:["随受歇下的粉刺记录了生活的滴滴感动",29.4],l:["是一首写下的文字记录了生活的点滴感动",17.6]}
+  old:["岁哨卸下的分子进入了生活的滴滴坎动",52.9],p:["是一首写下的文字记录了生活的点滴感动",17.6],l:["是一首写下的文字记录了生活的第滴感动",23.5]}
 ];
 const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // mark hypothesis characters that are not part of the longest common subsequence with the reference
@@ -237,8 +238,8 @@ document.getElementById("samples").innerHTML=S.map(s=>`<section class="sample" i
  <div class="tracks">
   ${track("","耳語輸入","原始錄音",`audio/${s.id}_whisper.wav`,null,0)}
   ${track("","舊流程","原編碼器＋微調 DiT",`audio/${s.id}_old.wav`,mark(s.old[0],s.text),s.old[1])}
-  ${track("","第一版新流程","enc_500＋預訓練 DiT",`audio/${s.id}_new.wav`,mark(s.nw[0],s.text),s.nw[1])}
-  ${track("new","最新流程","enc_2000＋預訓練 DiT，1 步",`audio/${s.id}_enc2000s1.wav`,mark(s.l[0],s.text),s.l[1])}
+  ${track("","上一版","enc_2000＋預訓練 DiT，1 步",`audio/${s.id}_enc2000s1.wav`,mark(s.p[0],s.text),s.p[1])}
+  ${track("new","最新流程","CTC＋顯卡續訓編碼器＋預訓練 DiT，1 步",`audio/${s.id}_la0s1.wav`,mark(s.l[0],s.text),s.l[1])}
   ${track("","真實正常語音","同一位說話人",`audio/${s.id}_real.wav`,null,0)}
  </div>
  ${s.note?`<p class="cer" style="margin:12px 0 0">${esc(s.note)}</p>`:""}
